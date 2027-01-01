@@ -1,1 +1,4 @@
-# mosguard
+# MOSGUARD • Render Free
+Deploy render.yaml as a Blueprint. For manual deployment use the commands in render.yaml and supply MG_PASSWORD as a private environment variable (at least 20 random ASCII characters). Never commit it. Open the Render HTTPS address and sign in as admin with MG_PASSWORD. The QR grants temporary camera upload access. Use anonymous test scenes only.
+Stop lokal.py on the Mac. Install requirements.txt in the existing Python environment and run python bridge.py there, then start Wokwi. The simulator and bridge must keep running on the Mac. Use simulasi8.py with Wokwi stopped for a separate test.
+Single worker. Temporary SQLite data is lost on Render restart. Classification and notifications still run in the browser. Training data is session-only. No validated larva detection.

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOSGUARD • Prioritas pemeriksaan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff4f1;color:#103b35;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{margin:auto;max-width:1020px;padding:36px 24px}
+header,section,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #bed2c9;padding-bottom:19px;letter-spacing:1.5px;font-size:14px}
+header b{display:flex;align-items:center;gap:12px}svg{width:34px;height:34px}
+small,p{color:#46645f}h1{margin:28px 0 0;font-size:clamp(28px,5vw,41px);letter-spacing:-1.2px}
+p{margin:4px 0 18px}#state{display:inline-flex;gap:8px;align-items:center;background:#fcead0;color:#804114;font-weight:600;font-size:14px;padding:7px 13px;border-radius:20px}
+#state:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#state.good{background:#cff1dd;color:#075c45}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 24px}
+article,.table,details{background:#fff;border:1px solid #d6e3dc;border-radius:16px;padding:18px}
+article{color:#47605b;font-size:15px}article b{display:block;font-size:clamp(23px,4vw,32px);letter-spacing:-1px;color:#103b35;margin-top:8px}
+article:last-child{background:#0e5148;color:#cee5df}article:last-child b{color:white}
+h2{font-size:19px;margin:2px 0} .table{padding:0;overflow:hidden} .bar{padding:16px 18px}
+.scroll{overflow:auto} table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:12px 18px;white-space:nowrap;border-top:1px solid #e0eae5}th{background:#f5f8f6;font-size:13px;color:#48605c}
+td:first-child,th:first-child{text-align:left}#empty{padding:18px;text-align:left;color:#46645f}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600}details p,footer{font-size:14px;margin-top:12px}
+textarea{width:100%;height:76px;border:1px solid #9db8ae;border-radius:6px;padding:10px}button{font:inherit;background:#10584c;color:white;border:0;border-radius:9px;padding:8px 16px;cursor:pointer}
+output{display:block;margin-top:8px}footer{color:#48605c}
+@media(max-width:680px){main{padding:22px 14px}#cards{grid-template-columns:1fr 1fr;gap:8px}article{padding:14px}section{margin-bottom:14px}section p{margin-bottom:0}#state{margin-bottom:6px}header{font-size:12px}th,td{padding:10px 12px}}
+</style>
+<main>
+<header><b><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#10584c"/><path d="M18 6Q9 16 9 21a9 9 0 0 0 18 0q0-5-9-15z" stroke="#b4efd7" stroke-width="2"/><path d="M10 20h5l3-4 3 7 2-3h4" stroke="#b4efd7" stroke-width="2"/></svg>MOSGUARD</b><small>ESP32-S3 / SIMULASI LOKAL</small></header>
+<h1>Prioritas pemeriksaan</h1>
+<section><p id="status" aria-live="polite">Mengecek server…</p><span id="state">Menunggu</span></section>
+<style>
+#notice{border-left:7px solid var(--tone);margin:6px 0 16px;background:var(--bg);color:#17342f}
+#notice strong{font-size:21px}#notice span{font-weight:600}#fault{background:#e2e6eb;color:#38414c;padding:10px;border-radius:8px;margin-top:10px}
+#history{margin:16px 0}#events{font-size:14px;padding:0;margin:10px 0;list-style:none}#events li{padding:8px 0;border-top:1px solid #dae5de}
+#charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0 16px}#charts svg{width:100%;height:auto;display:block;margin-top:8px}
+#charts article{font-size:14px}#charts article:last-child{background:white;color:#47605b}
+</style>
+<article id="notice" aria-live="polite"><section><strong id="level">Menunggu sampel</strong><span id="timer">—</span></section>
+<div id="hint">Simulasi peringatan pada 30 dan 60 detik.</div><div id="fault" hidden></div></article>
+<article id="review" hidden style="background:#103e38;color:white;margin:14px 0">
+<small style="color:#b6e8d2">TITIK 01 • PRIORITAS SIMULASI</small>
+<h2 id="rank" style="font-size:26px"></h2><div id="action"></div>
+<div id="summary" style="margin:12px 0;color:#b6e8d2"></div>
+<small style="color:#daeae4">Perubahan dari awal rentang kontinu (maks. 40 sampel)</small>
+<div id="diff"></div><div id="quality" style="margin-top:10px;color:#ffde9e"></div></article>
+<article style="margin:14px 0;background:#123d37;color:white">
+<section><h2>Kamera · Titik 01</h2><span id="activeCam">Menunggu gambar</span></section>
+<div style="display:flex;flex-wrap:wrap;gap:16px;margin:12px 0">
+<div style="flex:2 1 280px;min-height:160px;background:#092d28;border-radius:12px;display:grid;place-items:center"><img hidden id="frameImg" style="width:100%;max-height:360px;object-fit:contain" alt="Gambar terakhir"></div>
+<div style="flex:1 1 215px">
+<details style="color:#103e38;margin:0"><summary>Hubungkan HP</summary><p id="pairInfo">Menyiapkan QR…</p><img hidden id="qr" style="width:100%;max-width:240px" alt="QR privat"></details>
+<p style="color:#bbe6d7">HP diprioritaskan. Webcam yang diaktifkan tetap mengambil gambar saat HP terhubung.</p>
+<button id="switchCam" style="background:#baedd7;color:#103e38">Aktifkan webcam cadangan</button>
+<div id="camMsg" style="margin-top:10px">Webcam mati</div>
+<video id="localVideo" muted playsinline style="width:1px;height:1px"></video></div></div>
+<small style="color:#bbe6d7">Foto berkala • tanpa audio • tanpa arsip foto • hanya untuk simulasi</small></article>
+<article style="margin:12px 0;background:#e2f2ec">
+<section><b>Analisis visual</b><span id="visionState" role="status">Menunggu kamera</span></section>
+<div id="visionInfo" style="margin:10px 0"></div>
+<canvas id="visionMap" hidden style="width:100%;max-height:310px;object-fit:contain;background:#103e38"></canvas>
+<small>Kotak kuning menunjukkan perbedaan antarfoto. Pantulan, tangan, dan bayangan juga bisa memicu penanda. Belum ada identifikasi jentik.</small>
+</article>
+<article style="margin:14px 0">
+<h2>11B · Belajar dari contoh</h2>
+<p>Gunakan kamera tetap dan satu benda uji berukuran besar. Beri label lima foto berbeda per kelas. Latihan disimpan sementara per kamera sampai halaman ditutup atau dimuat ulang.</p>
+<button id="zero">Tanpa benda</button> <button id="one">Ada benda</button> <button id="resetModel">Hapus latihan</button>
+<p id="progressML"></p>
+<h2>12 · Hasil gabungan</h2><p id="fusion" aria-live="polite"></p>
+<h2>13 · Pengingat lokal</h2><button id="notif">Aktifkan notifikasi</button><p id="alarm">Menunggu data</p>
+</article>
+<script>
+function features(g,w,h){
+ const a=Array(64).fill(0);
+ for(let i=0;i<g.length;i++)a[Math.floor(i%w*8/w)+8*Math.floor(Math.floor(i/w)*8/h)]+=g[i]*64/g.length;
+ const avg=a.reduce((s,x)=>s+x,0)/64;
+ return a.map(x=>x-avg)
+}
+function knn(rows,v){
+ const d=rows.map(r=>[Math.sqrt(r.v.reduce((s,x,i)=>s+(x-v[i])**2,0)/64),r.y]).sort((a,b)=>a[0]-b[0]);
+ if(d.length<3||d[2][0]>35||d[0][1]!==d[1][1]||d[1][1]!==d[2][1])return -1;
+ return d[0][1];
+}
+const mg=(()=>{
+ const $=id=>document.getElementById(id),models={hp:[],mac:[]};
+ let f=null,s=null,until=0,last='',enabled=false;
+ function update(){
+ const rows=f?models[f.key]:[],n=rows.filter(r=>r.y===1).length,m=rows.length-n;
+ const ready=f&&f.v&&Date.now()<f.end;
+ const seen=ready&&rows.some(r=>r.id===f.id);
+ $('zero').disabled=$('one').disabled=!ready||seen||rows.length>=200;
+ $('progressML').textContent=f?(f.key==='hp'?'HP':'Mac')+' · Tanpa benda '+m+' · Ada benda '+n+(seen?' · Tunggu foto berikutnya':''):'Menunggu kamera';
+ let y=-1;
+ if(ready&&!seen&&n>=5&&m>=5)y=knn(rows,f.v);
+ const visual=!ready?'Gambar belum layak atau sudah lama':seen?'Tunggu foto uji baru':Math.min(n,m)<5?'Lengkapi latihan':y===1?'Mirip contoh dengan benda':y===0?'Mirip contoh tanpa benda':'Belum yakin';
+ const fresh=s&&Date.now()<until;
+ const both=fresh&&ready&&Math.abs(s.received-f.time)<15000;
+ const urgent=both&&s.wet&&y===1;
+ $('fusion').textContent=visual+' • '+(!fresh?'Data sensor belum tersedia atau lama':!both?'Waktu penerimaan belum cocok':urgent?'Basah dan ada indikasi benda. Periksa gambar secara manual.':s.label+' • '+s.duration+' detik');
+ const state=!fresh?'':urgent?'Basah dan indikasi benda':s.level>=2?s.label:'';
+ $('alarm').textContent=state||(!fresh?'Menunggu data terbaru':'Tidak ada peringatan aktif');
+ if(enabled&&state&&state!==last){
+ try{new Notification('MOSGUARD • Titik 01',{body:state,tag:'mosguard'})}catch{$('alarm').textContent+=' • Notifikasi diblokir'}
+ }
+ if(fresh)last=state
+ }
+ function learn(y){if(!f||!f.v||Date.now()>=f.end||models[f.key].some(r=>r.id===f.id))return;models[f.key].push({...f,y});update()}
+ $('one').onclick=()=>learn(1);$('zero').onclick=()=>learn(0);
+ $('resetModel').onclick=()=>{models.mac=[];models.hp=[];update()};
+ $('notif').onclick=async()=>{
+ try{enabled=!enabled&&await Notification.requestPermission()==='granted';last='';if(enabled)new Notification('MOSGUARD aktif');$('notif').textContent=enabled?'Matikan notifikasi':'Aktifkan notifikasi';update()}
+ catch{$('notif').textContent='Cek izin notifikasi browser'}
+ };
+ setInterval(update,1000);update();
+ return {sample(x){s=x;if(s){s.received=Date.now()-1000*s.age;until=s.received+31000}update()},
+ image(g,w,h,key,id){f=g?{v:features(g,w,h),key,id,time:Date.now(),end:Date.now()+12000}:null;update()}}
+})();
+</script>
+<script>
+function inspectFrame(g,w,h,key,old){
+ const mean=g.reduce((a,b)=>a+b,0)/g.length;
+ let edge=0,changed=0,boxes=[];
+ const comparable=old&&old.key===key&&old.g.length===g.length;
+ const shift=comparable?mean-old.mean:0;
+ for(let y=0;y<h;y+=12)for(let x=0;x<w;x+=12){
+  let count=0;
+  for(let j=y;j<y+12;j++)for(let i=x;i<x+12;i++){
+   const n=j*w+i;
+   if(i&&j)edge+=Math.abs(g[n]-g[n-1])+Math.abs(g[n]-g[n-w]);
+   if(comparable&&Math.abs(g[n]-old.g[n]-shift)>32)count++;
+  }
+  changed+=count;
+  if(count>=18)boxes.push([x,y]);
+ }
+ edge/=2*g.length;
+ const fraction=changed/g.length;
+ const quality=mean<42?'Terlalu gelap':mean>220?'Terlalu terang':edge<2?'Detail rendah, cek fokus atau tekstur':'Detail cukup';
+ const usable=quality==='Detail cukup';
+ let msg=!usable?'Analisis ditahan':!comparable?'Acuan baru':Math.abs(shift)>23?'Cahaya berubah':fraction>.28?'Perubahan luas, cek posisi kamera':boxes.length?'Perubahan lokal':'Relatif stabil';
+ if(msg!=='Perubahan lokal')boxes=[];
+ return {msg,quality,boxes,mean,edge,ref:usable?{key,g,mean}:null};
+}
+
+function capture(phone){
+ const video=document.getElementById('localVideo'),button=document.getElementById('switchCam'),status=document.getElementById('camMsg');
+ const token=location.hash.slice(1),canvas=document.createElement('canvas');
+ let stream=null,version=0;
+ function stop(){
+  version++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
+  button.textContent=phone?'Mulai kirim gambar':'Aktifkan webcam cadangan';
+  status.textContent='Kamera lokal mati';
+ }
+ async function send(id){
+  if(id!==version||!stream)return;
+  try{
+   canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+   canvas.getContext('2d').drawImage(video,0,0);
+   const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.72));
+   if(id!==version)return;
+   const headers={'Content-Type':'image/jpeg'};
+   if(phone)headers.Authorization='Bearer '+token;
+   const res=await fetch(phone?'/frame':'/webcam',{method:'POST',headers,body:blob,signal:AbortSignal.timeout(7000)});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   if(id===version)status.textContent='Terkirim • '+new Date().toLocaleTimeString('id-ID');
+  }catch(e){if(id===version)status.textContent='Gagal mengirim • '+e.message+' • mencoba lagi'}
+  if(id===version)setTimeout(()=>send(id),5000);
+ }
+ button.onclick=async()=>{
+  if(stream){stop();return}
+  if(phone&&!token){status.textContent='Pindai QR terbaru dari Mac.';return}
+  button.disabled=true;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:phone?'environment':'user'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:12,max:15}}});
+   video.srcObject=stream;await video.play();button.textContent='Hentikan kamera';send(++version);
+  }catch(e){stop();status.textContent='Cek izin kamera • '+e.name}
+  finally{button.disabled=false}
+ };
+ window.addEventListener('pagehide',stop);
+}
+capture(false);
+(async function(){
+ const frame=document.getElementById('frameImg'),active=document.getElementById('activeCam'),qr=document.getElementById('qr'),info=document.getElementById('pairInfo');
+ async function pair(){
+ try{
+ const r=await fetch('/pair');
+ if(!r.ok){info.textContent=await r.text();setTimeout(pair,5000);return}
+ qr.src=URL.createObjectURL(await r.blob());qr.hidden=false;info.textContent='Pindai dengan kamera HP. Jangan bagikan QR.';
+ }catch{setTimeout(pair,5000)}
+ }
+ pair();
+ const map=document.getElementById('visionMap'),ctx=map.getContext('2d',{willReadFrequently:true});
+ const label=document.getElementById('visionState'),visionInfoBox=document.getElementById('visionInfo');
+ let ref=null,last='';
+ function clearMap(){mg.image(null);map.hidden=true;last='';ref=null;label.textContent='Menunggu kamera';visionInfoBox.textContent=''}
+ async function inspect(blob,key,id){
+  if(last===id&&id)return;
+  const img=await createImageBitmap(blob);
+  const w=map.width=384,h=map.height=Math.max(12,Math.min(768,12*Math.round(w*img.height/img.width/12)));
+  ctx.drawImage(img,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+  for(let i=0;i<g.length;i++)g[i]=(77*pixels[i*4]+150*pixels[i*4+1]+29*pixels[i*4+2])>>8;
+  const a=inspectFrame(g,w,h,key+'-'+img.width+'-'+img.height,ref);
+  mg.image(a.ref?g:null,w,h,key,id);img.close();ref=a.ref;last=id;
+  label.textContent=a.msg;
+  visionInfoBox.textContent=a.quality+' · Kecerahan '+Math.round(a.mean)+'/255 · Detail '+a.edge.toFixed(1)+' · '+new Date().toLocaleTimeString('id-ID');
+  ctx.strokeStyle='#ffdc40';ctx.lineWidth=1.5;
+  for(const [x,y] of a.boxes)ctx.strokeRect(x+1,y+1,10,10);
+  map.hidden=false;
+ }
+ async function poll(){
+ try{
+ const r=await fetch('/camera',{signal:AbortSignal.timeout(3000)});
+ if(r.status!==200){clearMap();frame.hidden=true;active.textContent='Belum ada gambar baru'}
+ else{
+ const blob=await r.blob();await inspect(blob,r.headers.get("X-Source"),r.headers.get("X-Frame"));const url=URL.createObjectURL(blob);URL.revokeObjectURL(frame.src);frame.src=url;frame.hidden=false;
+ active.textContent=r.headers.get('X-Source')==='hp'?'Kamera HP':'Webcam Mac';
+ }
+ }catch{clearMap();frame.hidden=true;active.textContent='Server terputus'}
+ finally{setTimeout(poll,1500)}
+ }
+ poll();
+})();
+</script>
+<div id="cards">
+<article>Suhu udara<b id="temp">—</b></article><article>Kelembapan<b id="rh">—</b></article>
+<article>Cahaya · ADC<b id="light">—</b></article><article>Saklar air<b id="wet">—</b></article>
+</div>
+<h2>Tren sesi terbaru</h2><small>Maksimal 40 sampel berurutan · terbaru di kanan</small><div id="charts"></div>
+<article id="history"><h2>Perubahan status</h2><ul id="events"></ul><small>Ambang 30 dan 60 detik hanya untuk simulasi. Status menunjukkan kondisi saklar air.</small></article>
+<div class="table"><div class="bar"><h2>Riwayat penerimaan</h2><small>20 sampel terbaru</small></div>
+<div class="scroll"><table><thead><tr><th>Masuk di Mac</th><th>Sesi</th><th>ID</th><th>°C</th><th>RH %</th><th>ADC</th><th>Air</th><th>Hilang</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="empty">Jalankan Wokwi di VS Code dan geser LINK ke kiri. Sampel pertama dijadwalkan pada detik ke-10 simulasi.</div>
+</div>
+<footer>Waktu penerimaan mengikuti jam Mac. Sensor cahaya memakai nilai ADC mentah. Saklar air menyimulasikan kondisi kering atau basah.</footer>
+<details><summary>Pratinjau log dari Wokwi web</summary>
+<p>Tempel baris SAMPEL atau HTTP dari Serial Monitor. Pratinjau hanya membaca JSON terakhir di browser. Data tidak masuk ke riwayat dan status koneksi tetap sama.</p>
+<textarea id="log" aria-label="Log serial" placeholder="HTTP -1 | RETRY | {…}" maxlength="60000"></textarea>
+<button id="parse">Baca sampel</button><output id="preview" aria-live="polite"></output></details>
+</main>
+<script>
+const el=id=>document.getElementById(id), air=x=>x.wet?'Basah':'Kering',
+date=x=>new Date(x.utc.replace(' ','T')+'Z'), val=(x,u)=>x==null?'—':x+u;
+function state(label,msg,ok=false){
+ el('state').textContent=label;el('state').className=ok?'good':'';el('status').textContent=msg;
+}
+function render(panel){mg.sample(panel.rows[0]);
+ const review=panel.review;
+ el('review').hidden=!review;
+ if(review){
+ for(const [key,id] of Object.entries({title:'rank',action:'action',history:'summary',trend:'diff',quality:'quality'}))el(id).textContent=review[key];
+ }
+ const a=panel.rows,x=a[0],old=!x||x.age>30;
+ const colors=[['#087450','#ddf6e7'],['#1268ad','#e0f1ff'],['#b87a00','#fff1ba'],['#c53526','#ffe4df'],['#768391','#e7ecef']];
+ const [tone,bg]=colors[old?4:x.level];
+ el('notice').style.cssText='--tone:'+tone+';--bg:'+bg;
+ el('level').textContent=!x?'Menunggu sampel':old?'Data lama · '+x.label:x.label;
+ el('timer').textContent=x?'Durasi basah · '+x.duration+' detik':'—';
+ el('hint').textContent=old&&x?'Tidak ada sampel baru selama lebih dari 30 detik. Durasi terakhir ditahan.':!x?'Ambang uji 30 dan 60 detik.':['Penghitung kembali ke nol.','Peringatan pertama setelah 30 detik basah.','Cek wadah. Peringatan berikutnya pada 60 detik.','Cek wadah dan kosongkan genangan bila memungkinkan.'][x.level];
+ el('fault').hidden=!x?.faulty;
+ el('fault').textContent='Gangguan DHT22 pada sampel terakhir. Saklar air dibaca terpisah.';
+ el('events').replaceChildren(...panel.events.map(e=>{
+   const item=document.createElement('li');
+   item.textContent=new Date(e.stamp.replace(' ','T')+'Z').toLocaleString('id-ID')+' · '+e.session.slice(-4)+' / #'+e.n+' · '+e.event;
+   return item;
+ }));
+ const series=a.filter(y=>y.session===x.session).reverse();
+ el('charts').replaceChildren(...[['temp_c','Suhu °C'],['rh_pct','Kelembapan %'],['light_raw','Cahaya ADC']].map(([key,title])=>{
+  const card=document.createElement('article'),v=series.map(y=>y[key]).filter(y=>y!=null);
+  const lo=Math.min(...v),hi=Math.max(...v);
+  card.textContent=title+(v.length?' · '+lo+' – '+hi:' · —');
+  let line='',dots='',pen=false;
+  series.forEach((y,i)=>{
+    if(y[key]==null){pen=false;return}
+    if(i&&y.id!==series[i-1].id+1)pen=false;
+    const X=5+250*i/Math.max(1,series.length-1),Y=hi===lo?34:62-56*(y[key]-lo)/(hi-lo);
+    line+=(pen?'L':'M')+X+' '+Y;pen=true;
+    dots+='<circle cx="'+X+'" cy="'+Y+'" r="2.5"><title>#'+y.id+' · '+y[key]+'</title></circle>';
+  });
+  card.insertAdjacentHTML('beforeend','<svg viewBox="0 0 260 68" fill="#087863"><path d="M4 34 H256" stroke="#ddd"/><path d="'+line+'" stroke="#087863" stroke-width="2" fill="none"/>'+dots+'</svg>');
+  return card;
+ }));
+}
+async function refresh(){
+ try{
+  const res=await fetch('/panel',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(!res.ok)throw Error();
+  const panel=await res.json();render(panel);const data=panel.rows.slice(0,20);
+  el('empty').hidden=data.length>0;
+  el('rows').replaceChildren(...data.map(x=>{
+   const tr=document.createElement('tr');
+   for(const v of [date(x).toLocaleTimeString('id-ID'),x.session.slice(-4),x.id,x.temp_c,x.rh_pct,x.light_raw,air(x),x.lost]){
+    tr.insertCell().textContent=v??'—';
+   }
+   return tr;
+  }));
+  const x=data[0];
+  el('temp').textContent=val(x?.temp_c,' °C');
+  el('rh').textContent=val(x?.rh_pct,' %');
+  el('light').textContent=x?.light_raw??'—';
+  el('wet').textContent=x?air(x):'—';
+  if(!x){state('Menunggu','Server aktif. Belum ada sampel masuk.');return}
+  const age=Math.max(0, Math.floor((Date.now()-date(x))/1000));
+  state(age>30?'Data lama':'Data masuk','Sampel terakhir diterima '+age+' detik lalu.',age<=30)
+  }catch{mg.sample(null);el('review').hidden=true;el('level').textContent='Dashboard terputus';el('notice').style.cssText='--tone:#768391;--bg:#e7ecef';el('hint').textContent='Nilai terakhir ditahan.';state('Terputus','Cek Terminal Mac. Nilai di layar bisa sudah lama.')}
+ finally{setTimeout(refresh,2500)}
+}
+el('parse').onclick=()=>{
+ for(const line of el('log').value.split(/\r?\n/).reverse()){
+  try{
+   const x=JSON.parse(line.slice(line.indexOf('{'),line.lastIndexOf('}')+1));
+   if(x.sim!==true||!Number.isInteger(x.id)||typeof x.wet!=='boolean'||!Number.isInteger(x.light_raw))continue;
+   el('preview').textContent=['Pratinjau saja','ID '+x.id,val(x.temp_c,' °C'),val(x.rh_pct,' % RH'),'ADC '+x.light_raw,air(x)].join(' · ');
+   return;
+  }catch{}
+ }
+ el('preview').textContent='JSON sampel belum lengkap. Salin seluruh baris yang memuat {"sim":true,…}.'
+};
+refresh();
+</script>
+</html>

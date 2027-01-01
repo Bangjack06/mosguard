@@ -1,0 +1,42 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MOSGUARD HP</title>
+<style>body{background:#103e38;color:white;font:17px/1.5 system-ui;margin:24px auto;padding:18px;max-width:640px}video{width:100%;max-height:48vh;background:#082b27;border-radius:16px}button{padding:16px;width:100%;background:#b6e8d2;border:0;border-radius:14px;font:inherit}</style>
+<b>MOSGUARD / KAMERA HP</b><p>Gambar dikirim lewat Cloudflare sekitar tiap 5 detik tanpa audio. Arahkan ke benda uji saja. Biarkan layar aktif dan tab ini terbuka.</p>
+<video muted playsinline id="localVideo"></video><p id="camMsg">Menunggu izin</p><button id="switchCam">Mulai kirim gambar</button>
+<script>
+function capture(phone){
+ const video=document.getElementById('localVideo'),button=document.getElementById('switchCam'),status=document.getElementById('camMsg');
+ const token=location.hash.slice(1),canvas=document.createElement('canvas');
+ let stream=null,version=0;
+ function stop(){
+  version++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
+  button.textContent=phone?'Mulai kirim gambar':'Aktifkan webcam cadangan';
+  status.textContent='Kamera lokal mati';
+ }
+ async function send(id){
+  if(id!==version||!stream)return;
+  try{
+   canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+   canvas.getContext('2d').drawImage(video,0,0);
+   const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.72));
+   if(id!==version)return;
+   const headers={'Content-Type':'image/jpeg'};
+   if(phone)headers.Authorization='Bearer '+token;
+   const res=await fetch(phone?'/frame':'/webcam',{method:'POST',headers,body:blob,signal:AbortSignal.timeout(7000)});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   if(id===version)status.textContent='Terkirim • '+new Date().toLocaleTimeString('id-ID');
+  }catch(e){if(id===version)status.textContent='Gagal mengirim • '+e.message+' • mencoba lagi'}
+  if(id===version)setTimeout(()=>send(id),5000);
+ }
+ button.onclick=async()=>{
+  if(stream){stop();return}
+  if(phone&&!token){status.textContent='Pindai QR terbaru dari Mac.';return}
+  button.disabled=true;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:phone?'environment':'user'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:12,max:15}}});
+   video.srcObject=stream;await video.play();button.textContent='Hentikan kamera';send(++version);
+  }catch(e){stop();status.textContent='Cek izin kamera • '+e.name}
+  finally{button.disabled=false}
+ };
+ window.addEventListener('pagehide',stop);
+}
+capture(true)</script></html>
