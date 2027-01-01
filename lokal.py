@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 DB = ROOT / "step11.sqlite"
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[
-    "127.0.0.1", "*.onrender.com", "localhost", "host.wokwi.internal"
+    "127.0.0.1", "*.vercel.app", "*.onrender.com", "localhost", "host.wokwi.internal"
 ])
 
 

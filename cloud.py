@@ -6,8 +6,11 @@ password=os.environ["MG_PASSWORD"]
 if len(password)<20:
     raise RuntimeError("Set MG_PASSWORD to at least 20 characters")
 auth=b"Basic "+base64.b64encode(("admin:"+password).encode())
+if os.getenv("VERCEL"):
+    lokal.DB = lokal.Path("/tmp/mosguard.sqlite")
 lokal.init()
-url=os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
+domain=os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL")
+url="https://"+domain if domain else os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
 kamera.link=url+"/phone#"+kamera.token
 app.add_api_route("/phone",kamera.page,methods=["GET"])
 app.add_api_route("/frame",kamera.push,methods=["POST"])

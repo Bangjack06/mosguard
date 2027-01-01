@@ -15,8 +15,8 @@ async def relay(request:Request):
     return Response(r.content,status_code=r.status_code,media_type="text/plain")
 
 if __name__=="__main__":
-    origin=input("URL Render HTTPS: ").strip().rstrip("/")
-    if not re.fullmatch("https://[a-z0-9-]+[.]onrender[.]com",origin): raise SystemExit("URL tidak valid")
+    origin=input("URL MOSGUARD HTTPS: ").strip().rstrip("/")
+    if not re.fullmatch("https://[a-z0-9-]+[.](?:onrender[.]com|vercel[.]app)",origin): raise SystemExit("URL tidak valid")
     auth=("admin",getpass.getpass("MG_PASSWORD: "))
     httpx.get(origin+"/panel",auth=auth,timeout=120).raise_for_status()
     uvicorn.run(app,host="127.0.0.1",port=8766)
