@@ -1,6 +1,25 @@
 from analisis import evaluate
 """MOSGUARD lokal. Hanya pengukuran virtual untuk uji simulator."""
-import json
+import json, os, httpx
+def remote_store(session=None, sample=None):
+    try:
+        res=httpx.post(os.environ['MG_STORE_URL']+'/rest/v1/rpc/mg_sync',
+            headers={'apikey':os.environ['MG_STORE_API']},
+            json={'k':os.environ['MG_STORE_KEY'],'sid':session,'sample':sample},timeout=7)
+        res.raise_for_status()
+        result=res.json()
+    except (KeyError,httpx.HTTPError,ValueError):
+        raise HTTPException(503,'Penyimpanan tidak tersedia') from None
+    if result=='conflict':
+        raise HTTPException(409,'ID bertentangan')
+    if sample is not None:
+        if result!='saved': raise HTTPException(503,'Tidak ada konfirmasi')
+        return 'saved'
+    for row in result['rows']:
+        row['label']=LABELS[row['level']]
+    result['review']=evaluate(result['rows'])
+    return result
+
 import secrets
 import sqlite3
 from contextlib import closing
@@ -55,6 +74,8 @@ def new_session(response: Response):
 
 @app.post("/sensor", response_class=PlainTextResponse)
 def save(r: Reading, x_session: str = Header(pattern="^[a-f0-9]{16}$")):
+    if os.getenv('VERCEL'):
+        return remote_store(x_session,r.model_dump())
     payload = r.model_dump_json()
     with closing(sqlite3.connect(DB)) as db, db:
         c = db.execute("INSERT OR IGNORE INTO readings(session,n,payload) VALUES(?,?,?)",
@@ -74,6 +95,7 @@ def save(r: Reading, x_session: str = Header(pattern="^[a-f0-9]{16}$")):
 @app.get("/data")
 def latest(response: Response):
     response.headers["Cache-Control"] = "no-store"
+    if os.getenv("VERCEL"): return remote_store()["rows"][:20]
     with closing(sqlite3.connect(DB)) as db:
         rows = db.execute("SELECT payload, stamp, session FROM readings ORDER BY rowid DESC LIMIT 20")
         return [dict(json.loads(p), utc=t, session=s) for p, t, s in rows]
@@ -113,6 +135,9 @@ def assess(db, session, r):
 
 @app.get("/panel")
 def panel(response: Response):
+    if os.getenv("VERCEL"):
+        response.headers["Cache-Control"]="no-store"
+        return remote_store()
     response.headers["Cache-Control"] = "no-store"
     with closing(sqlite3.connect(DB)) as db:
         db.row_factory = sqlite3.Row
@@ -144,3 +169,4 @@ if __name__ == "__main__":
         kamera.message="Jalankan lokal.py --hp untuk mengaktifkan QR."
     print("MOSGUARD | Buka http://127.0.0.1:8766/ | Ctrl+C untuk berhenti", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=8766, access_log=False)
+
